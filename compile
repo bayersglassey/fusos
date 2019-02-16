@@ -1,0 +1,1 @@
+gcc -o main src/vm.c src/main/test.c $@

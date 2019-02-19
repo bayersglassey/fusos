@@ -54,19 +54,37 @@ fus_basetype_t fus_value_get_basetype(fus_vm_t *vm, fus_value_t value){
  * VALUES (MALLOC ETC) *
  ***********************/
 
-fus_index_t fus_malloc(fus_vm_t *vm, fus_len_t len){
-    if(vm->values_len > FUS_VALUES_MAX - len){
+fus_index_t fus_values_alloc(fus_vm_t *vm, fus_len_t n_values){
+    if(vm->values_len > FUS_VALUES_MAX - n_values){
         vm->errcode = FUS_ERRCODE_NO_MEM;
         return FUS_INDEX_NONE;
     }
     fus_index_t i = vm->values_len;
-    vm->values_len += len;
+    vm->values_len += n_values;
     return i;
 }
 
-void fus_free(fus_vm_t *vm, fus_index_t i){
-    /* for now, memory is never freed... */
+void fus_values_unalloc(fus_vm_t *vm, fus_len_t n_values){
+    /* Intended for use immediately after fus_values_alloc, e.g. if the
+    function which allocated the values encounters an error and wants to
+    roll back */
+    vm->values_len -= n_values;
 }
+
+fus_index_t fus_values_alloc_elems(fus_vm_t *vm, fus_len_t n_elems,
+    fus_len_t elem_size, fus_len_t *n_values_ptr
+){
+    fus_len_t elems_per_value = sizeof(fus_value_t) / elem_size;
+    fus_len_t n_values = n_elems / elems_per_value;
+    if(n_values * elems_per_value < n_elems){
+        /* integer division rounds down, but we wanted to round up,
+        so we have to do it manually with an if stmt */
+        n_values++;
+    }
+    *n_values_ptr = n_values;
+    return fus_values_alloc(vm, n_values);
+}
+
 
 
 
@@ -79,8 +97,34 @@ void fus_box_init(fus_vm_t *vm, fus_box_t *box, fus_basetype_t basetype){
     box->refcount = 0;
 }
 
-void fus_box_cleanup(fus_vm_t *vm, fus_box_t *box){
-    /* ... */
+fus_index_t fus_box_alloc(fus_vm_t *vm, fus_basetype_t basetype){
+    fus_len_t n_boxes = 1;
+    if(vm->boxes_len > FUS_BOXES_MAX - n_boxes){
+        vm->errcode = FUS_ERRCODE_NO_MEM;
+        return FUS_INDEX_NONE;
+    }
+    fus_index_t i = vm->boxes_len;
+    vm->boxes_len += n_boxes;
+    fus_box_t *box = &vm->boxes[i];
+    fus_box_init(vm, box, basetype);
+    return i;
+}
+
+void fus_box_unalloc(fus_vm_t *vm){
+    /* Intended for use immediately after fus_box_alloc, e.g. if the
+    function which allocated the box encounters an error and wants to
+    roll back */
+    fus_len_t n_boxes = 1;
+    vm->boxes_len -= n_boxes;
+}
+
+void fus_arr_init(fus_vm_t *vm, struct fus_arr *arr, fus_index_t data_i,
+    fus_len_t data_len, fus_len_t elem_size, fus_len_t elems_len
+){
+    arr->data_i = data_i;
+    arr->data_len = data_len;
+    arr->elem_size = elem_size;
+    arr->elems_len = elems_len;
 }
 
 
@@ -89,9 +133,48 @@ void fus_box_cleanup(fus_vm_t *vm, fus_box_t *box){
  * STR *
  *******/
 
-fus_index_t fus_str_new(fus_vm_t *vm, const char *s){
-    /* TODO */
+fus_len_t fus_strlen(fus_vm_t *vm, const char *s){
+    /* quick n easy */
+    fus_len_t len = 0;
+    while(*s != '\0'){len++; s++;}
+    return len;
+}
+
+void fus_values_strcpy(fus_vm_t *vm, fus_value_t *data, const char *s){
+    /* quick n easy */
+    char *data_s = (char *)data;
+    while(*s != '\0'){
+        *data_s = *s;
+        data_s++;
+        s++;
+    }
+}
+
+fus_index_t fus_str_create(fus_vm_t *vm, const char *s){
+    fus_index_t box_i = fus_box_alloc(vm, FUS_BASETYPE_STR);
+    if(box_i == FUS_INDEX_NONE)return FUS_INDEX_NONE;
+
+    fus_len_t s_len = fus_strlen(vm, s);
+    fus_len_t data_len;
+    fus_index_t data_i = fus_values_alloc_elems(vm, s_len, 1, &data_len);
+    if(data_i == FUS_INDEX_NONE)goto err_box;
+
+    fus_box_t *box = &vm->boxes[box_i];
+    fus_arr_init(vm, &box->u.arr, data_i, data_len, sizeof(*s), s_len);
+    fus_value_t *data = &vm->values[data_i];
+    fus_values_strcpy(vm, data, s);
+    return box_i;
+
+err_data:
+    fus_values_unalloc(vm, data_len);
+err_box:
+    fus_box_unalloc(vm);
     return FUS_INDEX_NONE;
+}
+
+const char *fus_str_get_s(fus_vm_t *vm, fus_box_t *box){
+    fus_value_t *data = &vm->values[box->u.arr.data_i];
+    return (const char *)data;
 }
 
 

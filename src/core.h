@@ -78,10 +78,10 @@ typedef struct fus_box {
     fus_basetype_t basetype;
     fus_refcount_t refcount;
     union {
-        struct {
+        struct fus_arr {
             fus_index_t data_i; /* index in vm->values */
             fus_len_t data_len; /* number of vm->values */
-            fus_len_t len; /* number of elems */
+            fus_len_t elems_len; /* number of elems */
             fus_len_t elem_size; /* size of an elem in bytes */
         } arr;
     } u;

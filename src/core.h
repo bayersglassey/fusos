@@ -1,20 +1,32 @@
 
+/* Maximum number of various kinds of thing in the VM.
+So we can just allocate a single VM object, and then do our
+own memory management within that. */
 #define FUS_SYMS_MAX 1024
 #define FUS_BOXES_MAX (1024 * 1024)
+#define FUS_VALUES_MAX (1024 * 1024)
 #define FUS_FRAMES_MAX 256
 #define FUS_STACK_MAX 16
 #define FUS_VARS_MAX 16
 #define FUS_FRAMELETS_MAX 16
 
-#define FUS_NULL  0
-#define FUS_BOOL  1
-#define FUS_INT   2
-#define FUS_SYM   3
-#define FUS_STR   4
-#define FUS_ARR   5
-#define FUS_OBJ   6
-#define FUS_FUN   7
+/* ERRCODES */
+#define FUS_ERRCODE_OK            0
+#define FUS_ERRCODE_NO_MEM        1
+#define FUS_ERRCODE_OUT_OF_BOUNDS 2
+#define FUS_ERRCODE_INT_OVERFLOW  3
 
+/* BASETYPES */
+#define FUS_BASETYPE_NULL  0
+#define FUS_BASETYPE_BOOL  1
+#define FUS_BASETYPE_INT   2
+#define FUS_BASETYPE_SYM   3
+#define FUS_BASETYPE_STR   4
+#define FUS_BASETYPE_ARR   5
+#define FUS_BASETYPE_OBJ   6
+#define FUS_BASETYPE_FUN   7
+
+/* VALUES */
 #define FUS_VALUE_NULL 0
 #define FUS_VALUE_T    1
 #define FUS_VALUE_F    2
@@ -22,31 +34,89 @@
 #define FUS_VALUE_BOX  (FUS_VALUE_SYM + FUS_SYMS_MAX)
 #define FUS_VALUE_INT  (FUS_VALUE_BOX + FUS_BOXES_MAX)
 
-#define FUS_INT_REAL_MAX (UINT_MAX - FUS_VALUE_INT)
+/* VALUE UTILS */
+#define FUS_VALUE_GET_SYM_I(value) ((value) - FUS_VALUE_SYM)
+#define FUS_VALUE_GET_BOX_I(value) ((value) - FUS_VALUE_BOX)
+#define FUS_VALUE_GET_INT(value) ((value) - FUS_VALUE_INT)
+
+/* INT LIMITS */
+/* NOTE: We are avoiding the standing library, so instead of just including
+<limits.h> and using UINT_MAX, we roll our own (FUS_INT_UINT_MAX). */
+#define FUS_INT_UINT_MAX (unsigned int)(-1)
+#define FUS_INT_REAL_MAX (FUS_INT_UINT_MAX - FUS_VALUE_INT)
 #define FUS_INT_ZERO (FUS_INT_REAL_MAX / 2)
 #define FUS_INT_MIN (-FUS_INT_ZERO)
 #define FUS_INT_MAX (FUS_INT_REAL_MAX - FUS_INT_ZERO)
 
-#define FUS_GET_SYM_I(value) ((value) - FUS_VALUE_SYM)
-#define FUS_GET_BOX_I(value) ((value) - FUS_VALUE_BOX)
-#define FUS_GET_INT(value) ((value) - FUS_VALUE_INT)
+/* Like a NULL pointer in C, an index of NONE is used to return
+memory allocation errors etc */
+#define FUS_INDEX_NONE FUS_INT_UINT_MAX
+
+/* FRAMELET TYPES */
+#define FUS_FRAMELET_TYPE_IF
+#define FUS_FRAMELET_TYPE_DO
+/* etc... */
 
 
 typedef unsigned int fus_int_t;
-typedef unsigned int fus_type_t;
+typedef unsigned int fus_basetype_t;
 typedef unsigned int fus_value_t;
 typedef unsigned int fus_index_t;
 typedef unsigned int fus_len_t;
 typedef unsigned int fus_refcount_t;
+typedef unsigned int fus_errcode_t;
+typedef unsigned int fus_framelet_type_t;
 
-struct fus_box {
-    fus_type_t type;
+/* Boxed values live in... boxes, of course */
+typedef struct fus_box {
+    fus_basetype_t basetype;
     fus_refcount_t refcount;
-    fus_index_t live_i; /* index of the "live" version of this box */
-};
+    union {
+        struct {
+            fus_index_t data_i;
+            fus_len_t data_len;
+            fus_len_t elems_len;
+            fus_len_t elem_size;
+        } arr;
+    } u;
+} fus_box_t;
+
+typedef struct fus_sym {
+    fus_index_t str_i; /* index of str box */
+} fus_sym_t;
+
+typedef struct fus_var {
+    fus_index_t sym_i;
+    fus_value_t value;
+} fus_var_t;
+
+typedef struct fus_framelet {
+    fus_framelet_type_t type;
+    fus_index_t code_i;
+        /* index of code's arr box */
+    fus_index_t inst_i;
+        /* index of instruction within code */
+} fus_framelet_t;
+
+typedef struct fus_frame {
+    fus_len_t stack_len;
+    fus_len_t vars_len;
+    fus_len_t framelets_len;
+    fus_value_t stack[FUS_STACK_MAX];
+    fus_var_t vars[FUS_VARS_MAX];
+    fus_framelet_t framelets[FUS_FRAMELETS_MAX];
+} fus_frame_t;
+
+typedef struct fus_vm {
+    fus_errcode_t errcode;
+    fus_len_t syms_len;
+    fus_len_t boxes_len;
+    fus_len_t values_len;
+    fus_len_t frames_len;
+    fus_sym_t syms[FUS_SYMS_MAX];
+    fus_box_t boxes[FUS_BOXES_MAX];
+    fus_value_t values[FUS_VALUES_MAX];
+    fus_frame_t frames[FUS_FRAMES_MAX];
+} fus_vm_t;
 
 
-
-fus_index_t fus_get_box_i(fus_value_t value);
-fus_box_t *fus_get_box(fus_vm_t *vm, fus_value_t value);
-fus_type_t fus_get_type(fus_vm_t *vm, fus_value_t value);

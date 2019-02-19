@@ -1,1 +1,1 @@
-gcc -o main src/core.c src/vm.c src/main/test.c $@
+gcc -o main src/vm.c src/main/test.c $@

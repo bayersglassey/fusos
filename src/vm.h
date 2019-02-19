@@ -15,6 +15,14 @@ fus_basetype_t fus_value_get_basetype(fus_vm_t *vm, fus_value_t value);
 
 
 /*******
+ * BOX *
+ *******/
+
+fus_box_t *fus_box_get(fus_vm_t *vm, fus_index_t i);
+fus_index_t fus_box_get_i(fus_vm_t *vm, fus_box_t *box);
+
+
+/*******
  * STR *
  *******/
 

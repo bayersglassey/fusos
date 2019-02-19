@@ -7,6 +7,14 @@
  * VALUE *
  *********/
 
+fus_value_t fus_value_get(fus_vm_t *vm, fus_index_t i){
+    return vm->values[i];
+}
+
+fus_value_t *fus_value_get_ptr(fus_vm_t *vm, fus_index_t i){
+    return &vm->values[i];
+}
+
 fus_index_t fus_value_to_sym_i(fus_vm_t *vm, fus_value_t value){
     return FUS_VALUE_TO_SYM_I(value);
 }
@@ -33,7 +41,7 @@ fus_value_t fus_value_from_int(fus_vm_t *vm, int i){
 
 fus_box_t *fus_value_get_box(fus_vm_t *vm, fus_value_t value){
     fus_index_t box_i = fus_value_to_box_i(vm, value);
-    return &vm->boxes[box_i];
+    return fus_box_get(vm, box_i);
 }
 
 fus_basetype_t fus_value_get_basetype(fus_vm_t *vm, fus_value_t value){
@@ -92,6 +100,14 @@ fus_index_t fus_values_alloc_elems(fus_vm_t *vm, fus_len_t n_elems,
  * BOX *
  *******/
 
+fus_box_t *fus_box_get(fus_vm_t *vm, fus_index_t i){
+    return &vm->boxes[i];
+}
+
+fus_index_t fus_box_get_i(fus_vm_t *vm, fus_box_t *box){
+    return box - vm->boxes;
+}
+
 void fus_box_init(fus_vm_t *vm, fus_box_t *box, fus_basetype_t basetype){
     box->basetype = basetype;
     box->refcount = 0;
@@ -105,7 +121,7 @@ fus_index_t fus_box_alloc(fus_vm_t *vm, fus_basetype_t basetype){
     }
     fus_index_t i = vm->boxes_len;
     vm->boxes_len += n_boxes;
-    fus_box_t *box = &vm->boxes[i];
+    fus_box_t *box = fus_box_get(vm, i);
     fus_box_init(vm, box, basetype);
     return i;
 }
@@ -160,10 +176,10 @@ fus_index_t fus_str_alloc(fus_vm_t *vm, fus_len_t elems_len,
     fus_index_t data_i = fus_values_alloc_elems(vm, elems_len, 1, &data_len);
     if(data_i == FUS_INDEX_NONE)goto unalloc_box;
 
-    fus_box_t *box = &vm->boxes[box_i];
+    fus_box_t *box = fus_box_get(vm, box_i);
     fus_arr_init(vm, &box->u.arr, data_i, data_len, sizeof(char),
         elems_len);
-    fus_value_t *data = &vm->values[data_i];
+    fus_value_t *data = fus_value_get_ptr(vm, data_i);
     *data_ptr = data;
     return box_i;
 
@@ -185,7 +201,7 @@ fus_index_t fus_str_create(fus_vm_t *vm, const char *s){
 }
 
 const char *fus_str_get_s(fus_vm_t *vm, fus_box_t *box){
-    fus_value_t *data = &vm->values[box->u.arr.data_i];
+    fus_value_t *data = fus_value_get_ptr(vm, box->u.arr.data_i);
     return (const char *)data;
 }
 

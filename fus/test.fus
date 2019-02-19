@@ -1,0 +1,19 @@
+
+obj
+    data: arr_for: str_p
+    =.arr_p
+='stdlib
+
+
+'stdlib data:
+    ='stdlib
+    obj 1 =.x 2 =.y ='o
+
+    "ITEMS:\n" str_p
+    'o obj_for: ='v ='k
+        arr
+            "  ",
+            'k sym_tostr,
+            ": ",
+        1 0 'stdlib .arr_p exec
+1 0 exec

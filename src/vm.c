@@ -150,26 +150,38 @@ void fus_values_strcpy(fus_vm_t *vm, fus_value_t *data, const char *s){
     }
 }
 
-fus_index_t fus_str_create(fus_vm_t *vm, const char *s){
+fus_index_t fus_str_alloc(fus_vm_t *vm, fus_len_t elems_len,
+    fus_value_t **data_ptr
+){
     fus_index_t box_i = fus_box_alloc(vm, FUS_BASETYPE_STR);
     if(box_i == FUS_INDEX_NONE)return FUS_INDEX_NONE;
 
-    fus_len_t s_len = fus_strlen(vm, s);
     fus_len_t data_len;
-    fus_index_t data_i = fus_values_alloc_elems(vm, s_len, 1, &data_len);
-    if(data_i == FUS_INDEX_NONE)goto err_box;
+    fus_index_t data_i = fus_values_alloc_elems(vm, elems_len, 1, &data_len);
+    if(data_i == FUS_INDEX_NONE)goto unalloc_box;
 
     fus_box_t *box = &vm->boxes[box_i];
-    fus_arr_init(vm, &box->u.arr, data_i, data_len, sizeof(*s), s_len);
+    fus_arr_init(vm, &box->u.arr, data_i, data_len, sizeof(char),
+        elems_len);
     fus_value_t *data = &vm->values[data_i];
-    fus_values_strcpy(vm, data, s);
+    *data_ptr = data;
     return box_i;
 
-err_data:
+unalloc_data:
     fus_values_unalloc(vm, data_len);
-err_box:
+unalloc_box:
     fus_box_unalloc(vm);
     return FUS_INDEX_NONE;
+}
+
+fus_index_t fus_str_create(fus_vm_t *vm, const char *s){
+    fus_len_t s_len = fus_strlen(vm, s);
+    fus_value_t *data;
+    fus_index_t box_i = fus_str_alloc(vm, s_len, &data);
+    if(box_i == FUS_INDEX_NONE)return FUS_INDEX_NONE;
+
+    fus_values_strcpy(vm, data, s);
+    return box_i;
 }
 
 const char *fus_str_get_s(fus_vm_t *vm, fus_box_t *box){

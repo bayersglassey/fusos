@@ -17,3 +17,25 @@ obj
             ": ",
         1 0 'stdlib .arr_p exec
 1 0 exec
+
+
+
+# "alloc" and "copy" as primitives instead of "split" and "join"
+
+def str_join(str str -> str):
+    ='b ='a
+    'a str_len 'b str_len + str_alloc
+        'a 0 str_copyall
+        'b 'a str_len str_copyall
+
+def str_split(str int -> str str):
+    ='a_len ='s
+    's str_len 'a_len - ='b_len
+    'a_len str_alloc
+        's 0 0 'a_len str_copy
+    'b_len str_alloc
+        's 0 'a_len 'b_len str_copy
+
+"ab" "cd" @str_join # "abcd"
+"abcd" 2 @str_split # "ab" "cd"
+

@@ -34,11 +34,6 @@ own memory management within that. */
 #define FUS_VALUE_BOX  (FUS_VALUE_SYM + FUS_SYMS_MAX)
 #define FUS_VALUE_INT  (FUS_VALUE_BOX + FUS_BOXES_MAX)
 
-/* VALUE UTILS */
-#define FUS_VALUE_GET_SYM_I(value) ((value) - FUS_VALUE_SYM)
-#define FUS_VALUE_GET_BOX_I(value) ((value) - FUS_VALUE_BOX)
-#define FUS_VALUE_GET_INT(value) ((value) - FUS_VALUE_INT)
-
 /* INT LIMITS */
 /* NOTE: We are avoiding the standing library, so instead of just including
 <limits.h> and using UINT_MAX, we roll our own (FUS_INT_UINT_MAX). */
@@ -47,6 +42,18 @@ own memory management within that. */
 #define FUS_INT_ZERO (FUS_INT_REAL_MAX / 2)
 #define FUS_INT_MIN (-FUS_INT_ZERO)
 #define FUS_INT_MAX (FUS_INT_REAL_MAX - FUS_INT_ZERO)
+
+/* VALUE UTILS */
+#define FUS_VALUE_TO_SYM_I(value) ((value) - FUS_VALUE_SYM)
+#define FUS_VALUE_TO_BOX_I(value) ((value) - FUS_VALUE_BOX)
+#define FUS_VALUE_TO_UINT(value) ((value) - FUS_VALUE_INT)
+#define FUS_UINT_TO_INT(u) ((signed int)(u) - FUS_INT_ZERO)
+#define FUS_VALUE_TO_INT(value) FUS_UINT_TO_INT(FUS_VALUE_TO_UINT(value))
+#define FUS_VALUE_FROM_SYM_I(sym_i) ((sym_i) + FUS_VALUE_SYM)
+#define FUS_VALUE_FROM_BOX_I(box_i) ((box_i) + FUS_VALUE_BOX)
+#define FUS_VALUE_FROM_UINT(u) ((u) + FUS_VALUE_INT)
+#define FUS_UINT_FROM_INT(i) ((unsigned int)(i) + FUS_INT_ZERO)
+#define FUS_VALUE_FROM_INT(i) FUS_VALUE_FROM_UINT(FUS_UINT_FROM_INT(i))
 
 /* Like a NULL pointer in C, an index of NONE is used to return
 memory allocation errors etc */
@@ -58,7 +65,6 @@ memory allocation errors etc */
 /* etc... */
 
 
-typedef unsigned int fus_int_t;
 typedef unsigned int fus_basetype_t;
 typedef unsigned int fus_value_t;
 typedef unsigned int fus_index_t;
@@ -73,10 +79,10 @@ typedef struct fus_box {
     fus_refcount_t refcount;
     union {
         struct {
-            fus_index_t data_i;
-            fus_len_t data_len;
-            fus_len_t elems_len;
-            fus_len_t elem_size;
+            fus_index_t data_i; /* index in vm->values */
+            fus_len_t data_len; /* number of vm->values */
+            fus_len_t len; /* number of elems */
+            fus_len_t elem_size; /* size of an elem in bytes */
         } arr;
     } u;
 } fus_box_t;

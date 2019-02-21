@@ -39,3 +39,72 @@ def str_split(str int -> str str):
 "ab" "cd" @str_join # "abcd"
 "abcd" 2 @str_split # "ab" "cd"
 
+
+
+
+
+
+
+
+###################################################################
+# GLOBALS
+#
+# If the vm has a "globals" obj, and there are actions "globals"
+# and "set_globals", then we have everything we need to write low
+# level stuff like "def f" and "@f" in fus.
+#
+# globals .modules
+# globals .cur_module_i
+#
+# Ok so so so, what about then, if there is also "builtins" and
+# "set_builtins", and these are objs of funs, and basically then
+# if you do (builtins fun(->)("Hallo\n" str_p) =.hi set_builtins)
+# then a new "hi" action is defined.
+# In other words the runtime checks builtins when it encounters
+# an otherwise invalid action name.
+# The point being, this makes it easier to add "command-line
+# utilities" like cd etc.
+#
+# One day, we could add specialized actions for redefining keys
+# of globals, builtins, etc.
+# For, you know, security.
+# But for now, easiest to reuse existing obj actions to
+# manipulate the globals/builtins objs directly.
+
+fun(arr maybe(int) sym -> maybe(int)):
+    ='name ='module_i ='modules
+    do:
+        'module_i is_null if: null break
+        'modules 'module_i .$ ='module
+        'module .children 'name has if:
+            'module .children 'name get break
+        'module .parent_i ='module_i
+        loop
+globals swap =._find_module_i set_globals
+
+fun(sym -> maybe(int)):
+    ='name
+    :
+        globals .modules
+        globals .cur_module_i
+        'name
+        globals ._find_module_i call auto
+globals swap =.find_module_i set_globals
+
+fun(sym -> maybe(obj)):
+    globals .find_module_i call auto ='module_i
+    'module_i is_null if: null break
+    globals .modules 'module_i .$
+globals swap =.find_module set_globals
+
+fun(sym ->):
+    ='name
+    'name globals .find_module_i call auto ='module_i
+    'module_i is_null if:
+        "cd: Couldn't find module: " str_p
+        'name sym_tostr str_p
+        "\n" str_p
+        break
+    globals 'module_i =.cur_module_i set_globals
+builtins swap =.cd set_builtins
+

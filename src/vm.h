@@ -10,9 +10,11 @@ fus_value_t *fus_value_get_ptr(fus_vm_t *vm, fus_index_t i);
 fus_index_t fus_value_to_sym_i(fus_vm_t *vm, fus_value_t value);
 fus_index_t fus_value_to_box_i(fus_vm_t *vm, fus_value_t value);
 fus_int_t fus_value_to_int(fus_vm_t *vm, fus_value_t value);
+fus_bool_t fus_value_to_bool(fus_vm_t *vm, fus_value_t value);
 fus_value_t fus_value_from_sym_i(fus_vm_t *vm, fus_index_t sym_i);
 fus_value_t fus_value_from_box_i(fus_vm_t *vm, fus_index_t box_i);
 fus_value_t fus_value_from_int(fus_vm_t *vm, fus_int_t i);
+fus_value_t fus_value_from_bool(fus_vm_t *vm, fus_bool_t b);
 fus_box_t *fus_value_get_box(fus_vm_t *vm, fus_value_t value);
 fus_sym_t *fus_value_get_sym(fus_vm_t *vm, fus_value_t value);
 fus_basetype_t fus_value_get_basetype(fus_vm_t *vm, fus_value_t value);
@@ -47,6 +49,17 @@ fus_index_t fus_arr_alloc(fus_vm_t *vm, fus_len_t elems_len,
 fus_len_t fus_boxed_arr_len(fus_vm_t *vm, fus_box_t *box);
 fus_index_t fus_boxed_arr_get_data_i(fus_vm_t *vm, fus_box_t *box);
 fus_value_t *fus_boxed_arr_get_data(fus_vm_t *vm, fus_box_t *box);
+
+
+/*******
+ * OBJ *
+ *******/
+
+fus_index_t fus_obj_alloc(fus_vm_t *vm);
+fus_box_t *fus_boxed_obj_get_boxed_keys(fus_vm_t *vm,
+    fus_box_t *box);
+fus_box_t *fus_boxed_obj_get_boxed_vals(fus_vm_t *vm,
+    fus_box_t *box);
 
 
 /***********************

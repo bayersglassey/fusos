@@ -269,6 +269,59 @@ fus_value_t *fus_boxed_arr_get_data(fus_vm_t *vm, fus_box_t *box){
 }
 
 
+
+/*******
+ * OBJ *
+ *******/
+
+void fus_obj_init(fus_vm_t *vm, struct fus_obj *obj,
+    fus_index_t keys_i, fus_index_t vals_i
+){
+    obj->keys_i = keys_i;
+    obj->vals_i = vals_i;
+}
+
+fus_index_t fus_obj_alloc(fus_vm_t *vm){
+    fus_index_t box_i = fus_box_alloc(vm, FUS_BASETYPE_OBJ);
+    if(box_i == FUS_INDEX_NONE)return FUS_INDEX_NONE;
+
+    fus_len_t len = 0;
+
+    fus_value_t *keys_data;
+    fus_index_t keys_i = fus_arr_alloc(vm, len, &keys_data);
+    if(keys_i == FUS_INDEX_NONE)goto unalloc_keys_data;
+
+    fus_value_t *vals_data;
+    fus_index_t vals_i = fus_arr_alloc(vm, len, &vals_data);
+    if(vals_i == FUS_INDEX_NONE)goto unalloc_vals_data;
+
+    fus_box_t *box = fus_box_get(vm, box_i);
+    fus_obj_init(vm, &box->u.obj, keys_i, vals_i);
+    return box_i;
+
+unalloc_vals_data:
+    fus_values_unalloc(vm, len);
+unalloc_keys_data:
+    fus_values_unalloc(vm, len);
+unalloc_box:
+    fus_box_unalloc(vm);
+    return FUS_INDEX_NONE;
+}
+
+fus_box_t *fus_boxed_obj_get_boxed_keys(fus_vm_t *vm,
+    fus_box_t *box
+){
+    return fus_box_get(vm, box->u.obj.keys_i);
+}
+
+fus_box_t *fus_boxed_obj_get_boxed_vals(fus_vm_t *vm,
+    fus_box_t *box
+){
+    return fus_box_get(vm, box->u.obj.vals_i);
+}
+
+
+
 /***********************
  * STR CHAR STAR UTILS *
  ***********************/

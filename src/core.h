@@ -95,6 +95,18 @@ typedef struct fus_box {
             fus_len_t elems_len; /* number of elems */
             fus_len_t elem_size; /* size of an elem in bytes */
         } arr;
+        struct fus_obj {
+            fus_index_t keys_i; /* index of boxed arr */
+            fus_index_t vals_i; /* index of boxed arr */
+        } obj;
+        struct fus_fun {
+            fus_len_t args_in;
+            fus_len_t args_out;
+            fus_index_t sig;
+                /* signature, e.g. (arr maybe(int) -> maybe(int)) */
+            fus_index_t code_i; /* index of boxed arr */
+            fus_index_t module_i; /* index of module */
+        } fun;
     } u;
 } fus_box_t;
 

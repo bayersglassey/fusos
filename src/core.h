@@ -56,7 +56,9 @@ own memory management within that. */
 #define FUS_VALUE_FROM_INT(i) FUS_VALUE_FROM_UINT(FUS_UINT_FROM_INT(i))
 
 /* Like a NULL pointer in C, an index of NONE is used to return
-memory allocation errors etc */
+memory allocation errors etc.
+This should be fine so long as the various FUS_*_MAX constants are
+all less than FUS_INDEX_NONE. */
 #define FUS_INDEX_NONE FUS_INT_UINT_MAX
 
 /* FRAMELET TYPES */
@@ -64,6 +66,13 @@ memory allocation errors etc */
 #define FUS_FRAMELET_TYPE_DO
 /* etc... */
 
+/* LOW-LEVEL BOOL */
+/* We could just include <stdbool.h>, but if we're gonna try to avoid
+standard libs, we might as well go all the way.
+But we could also do this: typedef fus_bool_t _Bool; */
+typedef unsigned int fus_bool_t;
+#define fus_true 1
+#define fus_false 0
 
 typedef unsigned int fus_basetype_t;
 typedef unsigned int fus_value_t;

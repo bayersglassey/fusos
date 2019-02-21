@@ -23,11 +23,30 @@ fus_index_t fus_box_get_i(fus_vm_t *vm, fus_box_t *box);
 
 
 /*******
+ * SYM *
+ *******/
+
+fus_sym_t *fus_sym_get(fus_vm_t *vm, fus_index_t i);
+fus_index_t fus_sym_get_i(fus_vm_t *vm, fus_sym_t *sym);
+fus_index_t fus_sym_get_or_create(fus_vm_t *vm, const char *s);
+
+
+/***********************
+ * STR CHAR STAR UTILS *
+ ***********************/
+
+fus_bool_t fus_strneq(fus_vm_t *vm, const char *s1, const char *s2,
+    fus_len_t n);
+fus_len_t fus_strlen(fus_vm_t *vm, const char *s);
+void fus_values_strcpy(fus_vm_t *vm, fus_value_t *data, const char *s);
+
+
+/*******
  * STR *
  *******/
 
 fus_index_t fus_str_create(fus_vm_t *vm, const char *s);
-const char *fus_str_get_s(fus_vm_t *vm, fus_box_t *box);
+char *fus_boxed_str_to_s(fus_vm_t *vm, fus_box_t *box);
 
 
 /******

@@ -134,6 +134,70 @@ void fus_box_unalloc(fus_vm_t *vm){
     vm->boxes_len -= n_boxes;
 }
 
+
+
+/*******
+ * SYM *
+ *******/
+
+
+fus_sym_t *fus_sym_get(fus_vm_t *vm, fus_index_t i){
+    return &vm->syms[i];
+}
+
+fus_index_t fus_sym_get_i(fus_vm_t *vm, fus_sym_t *sym){
+    return sym - vm->syms;
+}
+
+void fus_sym_init(fus_vm_t *vm, fus_sym_t *sym, fus_index_t str_i){
+    sym->str_i = str_i;
+}
+
+fus_index_t fus_sym_alloc(fus_vm_t *vm, fus_index_t str_i){
+    fus_len_t n_syms = 1;
+    if(vm->syms_len > FUS_SYMS_MAX - n_syms){
+        vm->errcode = FUS_ERRCODE_NO_MEM;
+        return FUS_INDEX_NONE;
+    }
+    fus_index_t i = vm->syms_len;
+    vm->syms_len += n_syms;
+    fus_sym_t *sym = fus_sym_get(vm, i);
+    fus_sym_init(vm, sym, str_i);
+    return i;
+}
+
+fus_index_t fus_sym_get_or_create_from_str_i(fus_vm_t *vm,
+    fus_index_t str_i
+){
+    for(fus_index_t i = 0; i < vm->syms_len; i++){
+        fus_sym_t *sym = fus_sym_get(vm, i);
+        if(sym->str_i != str_i)continue;
+        return i;
+    }
+    fus_index_t new_i = fus_sym_alloc(vm, str_i);
+    return new_i;
+}
+
+fus_index_t fus_sym_get_or_create(fus_vm_t *vm, const char *s){
+    fus_len_t s_len = fus_strlen(vm, s);
+    for(fus_index_t i = 0; i < vm->syms_len; i++){
+        fus_sym_t *sym = fus_sym_get(vm, i);
+        fus_box_t *sym_s_box = fus_box_get(vm, sym->str_i);
+        const char *sym_s = fus_boxed_str_to_s(vm, sym_s_box);
+        if(!fus_strneq(vm, s, sym_s, s_len))continue;
+        return i;
+    }
+    fus_index_t str_i = fus_str_create(vm, s);
+    fus_index_t new_i = fus_sym_alloc(vm, str_i);
+    return new_i;
+}
+
+
+
+/*******
+ * ARR *
+ *******/
+
 void fus_arr_init(fus_vm_t *vm, struct fus_arr *arr, fus_index_t data_i,
     fus_len_t data_len, fus_len_t elem_size, fus_len_t elems_len
 ){
@@ -144,10 +208,24 @@ void fus_arr_init(fus_vm_t *vm, struct fus_arr *arr, fus_index_t data_i,
 }
 
 
+/***********************
+ * STR CHAR STAR UTILS *
+ ***********************/
 
-/*******
- * STR *
- *******/
+fus_bool_t fus_strneq(fus_vm_t *vm, const char *s1, const char *s2,
+    fus_len_t n
+){
+    /* quick n easy */
+    for(fus_index_t i = n; i < n; i++){
+        char c1 = *s1;
+        char c2 = *s2;
+        if(c1 == '\0' || c2 == '\0')break;
+        if(c1 != c2)return fus_false;
+        s1++;
+        s2++;
+    }
+    return *s1 == *s2;
+}
 
 fus_len_t fus_strlen(fus_vm_t *vm, const char *s){
     /* quick n easy */
@@ -165,6 +243,11 @@ void fus_values_strcpy(fus_vm_t *vm, fus_value_t *data, const char *s){
         s++;
     }
 }
+
+
+/*******
+ * STR *
+ *******/
 
 fus_index_t fus_str_alloc(fus_vm_t *vm, fus_len_t elems_len,
     fus_value_t **data_ptr
@@ -200,10 +283,11 @@ fus_index_t fus_str_create(fus_vm_t *vm, const char *s){
     return box_i;
 }
 
-const char *fus_str_get_s(fus_vm_t *vm, fus_box_t *box){
+char *fus_boxed_str_to_s(fus_vm_t *vm, fus_box_t *box){
     fus_value_t *data = fus_value_get_ptr(vm, box->u.arr.data_i);
-    return (const char *)data;
+    return (char *)data;
 }
+
 
 
 /******
@@ -218,7 +302,7 @@ void fus_vm_init(fus_vm_t *vm){
 }
 
 void fus_vm_cleanup(fus_vm_t *vm){
-    int i;
+    fus_index_t i;
     for(i = 0; i < vm->syms_len; i++){
         /* fus_sym_cleanup(vm, &vm->syms[i]); */
     }

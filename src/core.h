@@ -82,6 +82,8 @@ typedef unsigned int fus_refcount_t;
 typedef unsigned int fus_errcode_t;
 typedef unsigned int fus_framelet_type_t;
 
+typedef int fus_int_t;
+
 /* Boxed values live in... boxes, of course */
 typedef struct fus_box {
     fus_basetype_t basetype;

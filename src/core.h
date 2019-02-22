@@ -15,22 +15,25 @@ own memory management within that. */
 #define FUS_ERRCODE_NO_MEM        1
 #define FUS_ERRCODE_OUT_OF_BOUNDS 2
 #define FUS_ERRCODE_INT_OVERFLOW  3
+#define FUS_ERRCODE_NOT_FOUND     4
 
 /* BASETYPES */
-#define FUS_BASETYPE_NULL  0
-#define FUS_BASETYPE_BOOL  1
-#define FUS_BASETYPE_INT   2
-#define FUS_BASETYPE_SYM   3
-#define FUS_BASETYPE_STR   4
-#define FUS_BASETYPE_ARR   5
-#define FUS_BASETYPE_OBJ   6
-#define FUS_BASETYPE_FUN   7
+#define FUS_BASETYPE_ERR   0
+#define FUS_BASETYPE_NULL  1
+#define FUS_BASETYPE_BOOL  2
+#define FUS_BASETYPE_INT   3
+#define FUS_BASETYPE_SYM   4
+#define FUS_BASETYPE_STR   5
+#define FUS_BASETYPE_ARR   6
+#define FUS_BASETYPE_OBJ   7
+#define FUS_BASETYPE_FUN   8
 
 /* VALUES */
-#define FUS_VALUE_NULL 0
-#define FUS_VALUE_T    1
-#define FUS_VALUE_F    2
-#define FUS_VALUE_SYM  3
+#define FUS_VALUE_ERR  0
+#define FUS_VALUE_NULL 1
+#define FUS_VALUE_T    2
+#define FUS_VALUE_F    3
+#define FUS_VALUE_SYM  4
 #define FUS_VALUE_BOX  (FUS_VALUE_SYM + FUS_SYMS_MAX)
 #define FUS_VALUE_INT  (FUS_VALUE_BOX + FUS_BOXES_MAX)
 
@@ -73,6 +76,7 @@ But we could also do this: typedef fus_bool_t _Bool; */
 typedef unsigned int fus_bool_t;
 #define fus_true 1
 #define fus_false 0
+#define fus_nullptr 0
 
 typedef unsigned int fus_basetype_t;
 typedef unsigned int fus_value_t;

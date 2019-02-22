@@ -1,0 +1,14 @@
+
+fus_value_err
+    For instance, converting FUS_INDEX_NONE into various kinds of value
+    should result in fus_value_err
+    And getting a nonexistent obj key should return same
+    Etc
+
+But it's not possible to interact with these things in fus itself.
+It's just an implementation detail in the backend
+
+
+*** So, right away:
+    put this into fus_value_from_sym_i etc
+

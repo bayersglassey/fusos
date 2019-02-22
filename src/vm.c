@@ -16,11 +16,13 @@ fus_value_t *fus_value_get_ptr(fus_vm_t *vm, fus_index_t i){
 }
 
 fus_index_t fus_value_to_sym_i(fus_vm_t *vm, fus_value_t value){
-    return FUS_VALUE_TO_SYM_I(value);
+    return value == FUS_VALUE_ERR? FUS_INDEX_NONE:
+        FUS_VALUE_TO_SYM_I(value);
 }
 
 fus_index_t fus_value_to_box_i(fus_vm_t *vm, fus_value_t value){
-    return FUS_VALUE_TO_BOX_I(value);
+    return value == FUS_VALUE_ERR? FUS_INDEX_NONE:
+        FUS_VALUE_TO_BOX_I(value);
 }
 
 fus_int_t fus_value_to_int(fus_vm_t *vm, fus_value_t value){
@@ -32,11 +34,13 @@ fus_bool_t fus_value_to_bool(fus_vm_t *vm, fus_value_t value){
 }
 
 fus_value_t fus_value_from_sym_i(fus_vm_t *vm, fus_index_t sym_i){
-    return FUS_VALUE_FROM_SYM_I(sym_i);
+    return sym_i == FUS_INDEX_NONE? FUS_VALUE_ERR:
+        FUS_VALUE_FROM_SYM_I(sym_i);
 }
 
 fus_value_t fus_value_from_box_i(fus_vm_t *vm, fus_index_t box_i){
-    return FUS_VALUE_FROM_BOX_I(box_i);
+    return box_i == FUS_INDEX_NONE? FUS_VALUE_ERR:
+        FUS_VALUE_FROM_BOX_I(box_i);
 }
 
 fus_value_t fus_value_from_int(fus_vm_t *vm, fus_int_t i){
@@ -58,6 +62,7 @@ fus_sym_t *fus_value_get_sym(fus_vm_t *vm, fus_value_t value){
 }
 
 fus_basetype_t fus_value_get_basetype(fus_vm_t *vm, fus_value_t value){
+    if(value <= FUS_VALUE_ERR)return FUS_BASETYPE_ERR;
     if(value <= FUS_VALUE_NULL)return FUS_BASETYPE_NULL;
     if(value <= FUS_VALUE_F)return FUS_BASETYPE_BOOL;
     if(value < FUS_VALUE_BOX)return FUS_BASETYPE_SYM;
@@ -114,11 +119,11 @@ fus_index_t fus_values_alloc_elems(fus_vm_t *vm, fus_len_t n_elems,
  *******/
 
 fus_box_t *fus_box_get(fus_vm_t *vm, fus_index_t i){
-    return &vm->boxes[i];
+    return i == FUS_INDEX_NONE? fus_nullptr: &vm->boxes[i];
 }
 
 fus_index_t fus_box_get_i(fus_vm_t *vm, fus_box_t *box){
-    return box - vm->boxes;
+    return box == fus_nullptr? FUS_INDEX_NONE: box - vm->boxes;
 }
 
 void fus_box_init(fus_vm_t *vm, fus_box_t *box, fus_basetype_t basetype){
@@ -155,11 +160,11 @@ void fus_box_unalloc(fus_vm_t *vm){
 
 
 fus_sym_t *fus_sym_get(fus_vm_t *vm, fus_index_t i){
-    return &vm->syms[i];
+    return i == FUS_INDEX_NONE? fus_nullptr: &vm->syms[i];
 }
 
 fus_index_t fus_sym_get_i(fus_vm_t *vm, fus_sym_t *sym){
-    return sym - vm->syms;
+    return sym == fus_nullptr? FUS_INDEX_NONE: sym - vm->syms;
 }
 
 void fus_sym_init(fus_vm_t *vm, fus_sym_t *sym, fus_index_t str_i){
@@ -187,8 +192,7 @@ fus_index_t fus_sym_get_or_create_from_str_i(fus_vm_t *vm,
         if(sym->str_i != str_i)continue;
         return i;
     }
-    fus_index_t new_i = fus_sym_alloc(vm, str_i);
-    return new_i;
+    return fus_sym_alloc(vm, str_i);
 }
 
 fus_index_t fus_sym_get_or_create(fus_vm_t *vm, const char *s){
@@ -366,8 +370,8 @@ fus_value_t fus_boxed_obj_get(fus_vm_t *vm, fus_box_t *box,
         }
     }
 
-    /* TODO: Figure out how we're going to throw errors */
-    return FUS_VALUE_NULL;
+    vm->errcode = FUS_ERRCODE_NOT_FOUND;
+    return FUS_VALUE_ERR;
 }
 
 

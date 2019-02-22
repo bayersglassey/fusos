@@ -36,6 +36,7 @@ fus_index_t fus_box_get_i(fus_vm_t *vm, fus_box_t *box);
 fus_sym_t *fus_sym_get(fus_vm_t *vm, fus_index_t i);
 fus_index_t fus_sym_get_i(fus_vm_t *vm, fus_sym_t *sym);
 fus_index_t fus_sym_get_or_create(fus_vm_t *vm, const char *s);
+fus_value_t fus_sym_get_or_create_as_value(fus_vm_t *vm, const char *s);
 fus_box_t *fus_sym_get_boxed_str(fus_vm_t *vm, fus_sym_t *sym);
 
 
@@ -55,11 +56,17 @@ fus_value_t *fus_boxed_arr_get_data(fus_vm_t *vm, fus_box_t *box);
  * OBJ *
  *******/
 
-fus_index_t fus_obj_alloc(fus_vm_t *vm);
+fus_index_t fus_obj_alloc(fus_vm_t *vm, fus_index_t keys_i,
+    fus_index_t vals_i);
 fus_box_t *fus_boxed_obj_get_boxed_keys(fus_vm_t *vm,
     fus_box_t *box);
 fus_box_t *fus_boxed_obj_get_boxed_vals(fus_vm_t *vm,
     fus_box_t *box);
+fus_value_t fus_boxed_obj_get(fus_vm_t *vm, fus_box_t *box,
+    fus_value_t search_key);
+fus_index_t fus_obj_create_empty(fus_vm_t *vm);
+fus_index_t fus_obj_create(fus_vm_t *vm, fus_index_t keys_i,
+    fus_index_t vals_i);
 
 
 /***********************

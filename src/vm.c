@@ -201,8 +201,19 @@ fus_index_t fus_sym_get_or_create(fus_vm_t *vm, const char *s){
         return i;
     }
     fus_index_t str_i = fus_str_create(vm, s);
+    if(str_i == FUS_INDEX_NONE)return FUS_INDEX_NONE;
     fus_index_t new_i = fus_sym_alloc(vm, str_i);
+    if(new_i == FUS_INDEX_NONE)goto unalloc_str;
     return new_i;
+
+unalloc_str:
+    fus_box_unalloc(vm);
+    return FUS_INDEX_NONE;
+}
+
+fus_value_t fus_sym_get_or_create_as_value(fus_vm_t *vm, const char *s){
+    fus_index_t sym_i = fus_sym_get_or_create(vm, s);
+    return fus_value_from_sym_i(vm, sym_i);
 }
 
 fus_box_t *fus_sym_get_boxed_str(fus_vm_t *vm, fus_sym_t *sym){
@@ -281,31 +292,45 @@ void fus_obj_init(fus_vm_t *vm, struct fus_obj *obj,
     obj->vals_i = vals_i;
 }
 
-fus_index_t fus_obj_alloc(fus_vm_t *vm){
+fus_index_t fus_obj_alloc(fus_vm_t *vm, fus_index_t keys_i,
+    fus_index_t vals_i
+){
     fus_index_t box_i = fus_box_alloc(vm, FUS_BASETYPE_OBJ);
     if(box_i == FUS_INDEX_NONE)return FUS_INDEX_NONE;
-
-    fus_len_t len = 0;
-
-    fus_value_t *keys_data;
-    fus_index_t keys_i = fus_arr_alloc(vm, len, &keys_data);
-    if(keys_i == FUS_INDEX_NONE)goto unalloc_keys_data;
-
-    fus_value_t *vals_data;
-    fus_index_t vals_i = fus_arr_alloc(vm, len, &vals_data);
-    if(vals_i == FUS_INDEX_NONE)goto unalloc_vals_data;
 
     fus_box_t *box = fus_box_get(vm, box_i);
     fus_obj_init(vm, &box->u.obj, keys_i, vals_i);
     return box_i;
+}
 
+fus_index_t fus_obj_create_empty(fus_vm_t *vm){
+    fus_len_t len = 0;
+
+    fus_value_t *keys_data;
+    fus_index_t keys_i = fus_arr_alloc(vm, len, &keys_data);
+    if(keys_i == FUS_INDEX_NONE)return FUS_INDEX_NONE;
+
+    fus_value_t *vals_data;
+    fus_index_t vals_i = fus_arr_alloc(vm, len, &vals_data);
+    if(vals_i == FUS_INDEX_NONE)goto unalloc_keys_data;
+
+    fus_index_t box_i = fus_obj_alloc(vm, keys_i, vals_i);
+    if(box_i == FUS_INDEX_NONE)goto unalloc_box;
+    return box_i;
+
+unalloc_box:
+    fus_box_unalloc(vm);
 unalloc_vals_data:
     fus_values_unalloc(vm, len);
 unalloc_keys_data:
     fus_values_unalloc(vm, len);
-unalloc_box:
-    fus_box_unalloc(vm);
     return FUS_INDEX_NONE;
+}
+
+fus_index_t fus_obj_create(fus_vm_t *vm, fus_index_t keys_i,
+    fus_index_t vals_i
+){
+    return fus_obj_alloc(vm, keys_i, vals_i);
 }
 
 fus_box_t *fus_boxed_obj_get_boxed_keys(fus_vm_t *vm,
@@ -318,6 +343,31 @@ fus_box_t *fus_boxed_obj_get_boxed_vals(fus_vm_t *vm,
     fus_box_t *box
 ){
     return fus_box_get(vm, box->u.obj.vals_i);
+}
+
+void fus_boxed_obj_add_entry(fus_vm_t *vm, fus_box_t *box,
+    fus_value_t key, fus_value_t val, fus_value_t **data_ptr
+){
+    // todo...
+}
+
+fus_value_t fus_boxed_obj_get(fus_vm_t *vm, fus_box_t *box,
+    fus_value_t search_key
+){
+    fus_box_t *keys = fus_boxed_obj_get_boxed_keys(vm, box);
+    fus_value_t *key_values = fus_boxed_arr_get_data(vm, keys);
+    fus_len_t keys_len = fus_boxed_arr_len(vm, keys);
+    for(fus_index_t i = 0; i < keys_len; i++){
+        fus_value_t key = key_values[i];
+        if(key == search_key){
+            fus_box_t *vals = fus_boxed_obj_get_boxed_vals(vm, box);
+            fus_value_t *val_values = fus_boxed_arr_get_data(vm, vals);
+            return val_values[i];
+        }
+    }
+
+    /* TODO: Figure out how we're going to throw errors */
+    return FUS_VALUE_NULL;
 }
 
 

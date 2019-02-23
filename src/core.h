@@ -28,6 +28,14 @@ own memory management within that. */
 #define FUS_BASETYPE_OBJ   7
 #define FUS_BASETYPE_FUN   8
 
+/* BASETYPE UTILS */
+#define FUS_BASETYPE_IS_BOXED(basetype) ( \
+    (basetype) == FUS_BASETYPE_STR || \
+    (basetype) == FUS_BASETYPE_ARR || \
+    (basetype) == FUS_BASETYPE_OBJ || \
+    (basetype) == FUS_BASETYPE_FUN \
+)
+
 /* VALUES */
 #define FUS_VALUE_ERR  0
 #define FUS_VALUE_NULL 1

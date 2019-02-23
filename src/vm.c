@@ -73,6 +73,26 @@ fus_basetype_t fus_value_get_basetype(fus_vm_t *vm, fus_value_t value){
     return FUS_BASETYPE_INT;
 }
 
+fus_bool_t fus_basetype_is_boxed(fus_vm_t *vm, fus_basetype_t basetype){
+    return FUS_BASETYPE_IS_BOXED(basetype);
+}
+
+void fus_value_detach(fus_vm_t *vm, fus_value_t value){
+    fus_basetype_t basetype = fus_value_get_basetype(vm, value);
+    if(fus_basetype_is_boxed(vm, basetype)){
+        fus_box_t *box = fus_value_get_box(vm, value);
+        fus_box_detach(vm, box);
+    }
+}
+
+void fus_value_attach(fus_vm_t *vm, fus_value_t value){
+    fus_basetype_t basetype = fus_value_get_basetype(vm, value);
+    if(fus_basetype_is_boxed(vm, basetype)){
+        fus_box_t *box = fus_value_get_box(vm, value);
+        fus_box_attach(vm, box);
+    }
+}
+
 
 
 
@@ -128,7 +148,40 @@ fus_index_t fus_box_get_i(fus_vm_t *vm, fus_box_t *box){
 
 void fus_box_init(fus_vm_t *vm, fus_box_t *box, fus_basetype_t basetype){
     box->basetype = basetype;
-    box->refcount = 0;
+    box->refcount = 1;
+}
+
+void fus_box_cleanup(fus_vm_t *vm, fus_box_t *box){
+    switch(box->basetype){
+    case FUS_BASETYPE_STR: {
+        fus_index_t data_i = fus_boxed_arr_get_data_i(vm, box);
+        /* Unallocate the data somehow...
+        Perhaps by telling next box how much free space is before
+        its data? */
+        break;
+    }case FUS_BASETYPE_ARR: {
+        fus_len_t len;
+        fus_value_t *data = fus_boxed_arr_get_data(vm, box, &len);
+        for(fus_index_t i = 0; i < len; i++){
+            fus_value_detach(vm, data[i]);
+        }
+        /* Unallocate the data somehow...
+        Perhaps by telling next box how much free space is before
+        its data? */
+        break;
+    }case FUS_BASETYPE_OBJ: {
+        fus_box_t *keys_box = fus_box_get(vm, box->u.obj.keys_i);
+        fus_box_t *vals_box = fus_box_get(vm, box->u.obj.vals_i);
+        fus_box_detach(vm, keys_box);
+        fus_box_detach(vm, vals_box);
+        break;
+    }case FUS_BASETYPE_FUN: {
+        /* TODO */
+        break;
+    }default:
+        /* TODO: this is some kind of error, report it somehow */
+        break;
+    }
 }
 
 fus_index_t fus_box_alloc(fus_vm_t *vm, fus_basetype_t basetype){
@@ -150,6 +203,23 @@ void fus_box_unalloc(fus_vm_t *vm){
     roll back */
     fus_len_t n_boxes = 1;
     vm->boxes_len -= n_boxes;
+}
+
+void fus_box_attach(fus_vm_t *vm, fus_box_t *box){
+    box->refcount++;
+}
+
+void fus_box_detach(fus_vm_t *vm, fus_box_t *box){
+    if(box->refcount == 0){
+        /* TODO: this is some kind of error, but how do we report it?.. */
+    }else box->refcount--;
+
+    if(box->refcount == 0){
+        fus_box_cleanup(vm, box);
+        /* Now the fact that the box has refcount 0 should be enough for
+        the GC sweep to find it.
+        (So no need for box->live = false or whatever) */
+    }
 }
 
 
@@ -278,8 +348,11 @@ fus_index_t fus_boxed_arr_get_data_i(fus_vm_t *vm, fus_box_t *box){
     return box->u.arr.data_i;
 }
 
-fus_value_t *fus_boxed_arr_get_data(fus_vm_t *vm, fus_box_t *box){
+fus_value_t *fus_boxed_arr_get_data(fus_vm_t *vm, fus_box_t *box,
+    fus_len_t *len_ptr
+){
     fus_index_t data_i = fus_boxed_arr_get_data_i(vm, box);
+    *len_ptr = fus_boxed_arr_len(vm, box);
     return fus_value_get_ptr(vm, data_i);
 }
 
@@ -359,13 +432,15 @@ fus_value_t fus_boxed_obj_get(fus_vm_t *vm, fus_box_t *box,
     fus_value_t search_key
 ){
     fus_box_t *keys = fus_boxed_obj_get_boxed_keys(vm, box);
-    fus_value_t *key_values = fus_boxed_arr_get_data(vm, keys);
-    fus_len_t keys_len = fus_boxed_arr_len(vm, keys);
+    fus_len_t keys_len;
+    fus_value_t *key_values = fus_boxed_arr_get_data(vm, keys, &keys_len);
     for(fus_index_t i = 0; i < keys_len; i++){
         fus_value_t key = key_values[i];
         if(key == search_key){
             fus_box_t *vals = fus_boxed_obj_get_boxed_vals(vm, box);
-            fus_value_t *val_values = fus_boxed_arr_get_data(vm, vals);
+            fus_len_t vals_len;
+            fus_value_t *val_values = fus_boxed_arr_get_data(vm, vals,
+                &vals_len);
             return val_values[i];
         }
     }
@@ -452,20 +527,3 @@ void fus_vm_init(fus_vm_t *vm){
     vm->values_len = 0;
     vm->frames_len = 0;
 }
-
-void fus_vm_cleanup(fus_vm_t *vm){
-    fus_index_t i;
-    for(i = 0; i < vm->syms_len; i++){
-        /* fus_sym_cleanup(vm, &vm->syms[i]); */
-    }
-    for(i = 0; i < vm->boxes_len; i++){
-        /* fus_box_cleanup(vm, &vm->boxes[i]); */
-    }
-    for(i = 0; i < vm->values_len; i++){
-        /* fus_value_cleanup(vm, &vm->values[i]); */
-    }
-    for(i = 0; i < vm->frames_len; i++){
-        /* fus_frame_cleanup(vm, &vm->frames[i]); */
-    }
-}
-

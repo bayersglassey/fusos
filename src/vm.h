@@ -18,6 +18,9 @@ fus_value_t fus_value_from_bool(fus_vm_t *vm, fus_bool_t b);
 fus_box_t *fus_value_get_box(fus_vm_t *vm, fus_value_t value);
 fus_sym_t *fus_value_get_sym(fus_vm_t *vm, fus_value_t value);
 fus_basetype_t fus_value_get_basetype(fus_vm_t *vm, fus_value_t value);
+fus_bool_t fus_basetype_is_boxed(fus_vm_t *vm, fus_basetype_t basetype);
+void fus_value_detach(fus_vm_t *vm, fus_value_t value);
+void fus_value_attach(fus_vm_t *vm, fus_value_t value);
 
 
 /*******
@@ -26,6 +29,8 @@ fus_basetype_t fus_value_get_basetype(fus_vm_t *vm, fus_value_t value);
 
 fus_box_t *fus_box_get(fus_vm_t *vm, fus_index_t i);
 fus_index_t fus_box_get_i(fus_vm_t *vm, fus_box_t *box);
+void fus_box_attach(fus_vm_t *vm, fus_box_t *box);
+void fus_box_detach(fus_vm_t *vm, fus_box_t *box);
 
 
 /*******
@@ -49,7 +54,8 @@ fus_index_t fus_arr_alloc(fus_vm_t *vm, fus_len_t elems_len,
     fus_value_t **data_ptr);
 fus_len_t fus_boxed_arr_len(fus_vm_t *vm, fus_box_t *box);
 fus_index_t fus_boxed_arr_get_data_i(fus_vm_t *vm, fus_box_t *box);
-fus_value_t *fus_boxed_arr_get_data(fus_vm_t *vm, fus_box_t *box);
+fus_value_t *fus_boxed_arr_get_data(fus_vm_t *vm, fus_box_t *box,
+    fus_len_t *len_ptr);
 
 
 /*******

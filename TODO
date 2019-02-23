@@ -1,14 +1,43 @@
 
-fus_value_err
-    For instance, converting FUS_INDEX_NONE into various kinds of value
-    should result in fus_value_err
-    And getting a nonexistent obj key should return same
-    Etc
+Unallocating data (vm->values)
 
-But it's not possible to interact with these things in fus itself.
-It's just an implementation detail in the backend
+    Allocated data consists of runs of vm->values held by a box.
+    (Specifically, an arr or str box. And maybe funs?..)
+    So if each box keeps track of unallocated space before its data,
+    then when GC comes to that box, it can simply memcpy its allocated
+    data to the start of that unallocated space.
+
+    That's pretty beautiful, actually...
+    Then we still need a way to unallocate the box itself.
+    (That is, the entry of vm->boxes.)
+    That's where we can use that trick of *copying* the box to the
+    start of unallocated vm->boxes space in front of it (which GC can
+    track, since there's only one hole in vm->boxes at any given time).
+    Let's call the copy "the clone".
+    So the clone should be considered the owner of the box's data,
+    and as GC sweep continues, all references to the box should be
+    updated to point to the clone.
+    (That is, all box_i values should be updated to clone's index.)
+    But now the code for looking up a box given a box_i should
+    perhaps be more complicated?
+        // given vm, box_i
+        fus_box_t *box;
+        while(1){
+            if(box_i == FUS_INDEX_NONE){
+                box = NULL;
+                break;
+            }
+            box = vm->boxes[box_i];
+            if(box->refcount > 0)break;
+            box_i = box->clone_i;
+        }
+    ...so the clone is the source of truth for the box.
 
 
-*** So, right away:
-    put this into fus_value_from_sym_i etc
+Syms as boxed values?..
+
+    Then they would be refcounted; otherwise they'll keep their strings
+    alive forever.
+    If syms are boxed, we can do str_tosym in an obvious way.
+    We're basically just marking particular strings as needing to be unique.
 

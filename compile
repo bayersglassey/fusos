@@ -1,1 +1,5 @@
-gcc -o main src/vm.c src/main/test.c $@
+
+gcc \
+    -g -std=c99 -Wall -Werror \
+    -Wno-unused -Wno-parentheses \
+    -o main src/vm.c src/main/test.c $@

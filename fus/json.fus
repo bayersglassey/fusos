@@ -1,0 +1,43 @@
+
+def parser_new(str -> obj):
+    obj
+        swap =.data
+        0 =.i # index into data
+        0 =.x # col
+        0 =.y # row
+        null =.value # value parsed so far on this level of the stack
+        arr =.stack
+            # stack of obj(i(int) value(any) now_parsing(sym))
+            # push/pop on enter/exit of arr and obj
+        `any =.now_parsing  # `any, `arr, `obj - indicates what .value is
+
+def parser_done(obj -> bool):
+    ='parser
+    'parser .stack len 0 ==
+    and: 'parser .i 'parser .data len ==
+
+def parser_step(obj -> obj):
+    @parser_eat_whitespace
+    dup .data ='data
+    dup .i ='i
+    'data 'i .$ ='c
+
+    do:
+        'c "]}" str_index 0 >= ifelse:
+            'c "]" char == ifelse:
+                dup .now_parsing `arr
+                break
+            'c "}" char == ifelse:
+            obj swap =.parser "Expected " =.msg error
+    :
+        'c "]" char == ifelse:
+        :
+
+    ..i 1 + =.i
+
+def parse(str -> any):
+    @parser_new do:
+        dup @parser_done not while
+        @parser_step
+        loop
+    .value

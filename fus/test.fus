@@ -108,3 +108,16 @@ fun(sym ->):
     globals 'module_i =.cur_module_i set_globals
 builtins swap =.cd set_builtins
 
+
+
+##################################################################
+# STR_TOSYM
+
+obj 1 =.x 2 =."a complex key"
+`x `"a complex key"
+
+` +
+`"+"
+
+`"" # the empty key lives.
+

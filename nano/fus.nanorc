@@ -9,10 +9,6 @@ color white "\<[[:alpha:]_][[:alnum:]_]*\>"
 # Ops
 color brightblue "(`|,|\+\+|--|\+|-|\*|/|%|<|<=|>|>=|==|!=|\?\??|&|=|\^|\||;|\?)"
 
-# Types
-color brightcyan "\|[[:alpha:]_][[:alnum:]_]*\>"
-#color brightblue "\|"
-
 # Vars
 color brightmagenta "(=|'|)'[[:alpha:]_][[:alnum:]_]*\>"
 #color brightblue "(=|'|)'"

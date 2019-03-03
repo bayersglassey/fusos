@@ -117,7 +117,8 @@ typedef struct fus_box {
             fus_index_t sig;
                 /* signature, e.g. (arr maybe(int) -> maybe(int)) */
             fus_index_t code_i; /* index of boxed arr */
-            fus_index_t module_i; /* index of module */
+            fus_index_t module_i;
+                /* index of module where this fun was defined */
         } fun;
     } u;
 } fus_box_t;

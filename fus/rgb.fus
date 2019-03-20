@@ -1,0 +1,33 @@
+
+def rgb_t(-> rgb): obj: r g b
+def rgba_t(-> rgba):
+    @rgb_t obj_extend: a
+    # @rgb_t keys `a, fromkeys ...?
+    # @rgb_t keys `a, arr_toobj ...?
+
+def rgb(r g b -> rgb):
+    @rgb_t
+    swap =.b swap =.g swap =.r
+
+def rgba(r g b a -> rgba):
+    ='a @rgb ''a =.a
+
+def as_hex_digit(i -> s):
+    "0123456789ABCDEF" swap str_get
+
+def i256_as_hex(i -> s):
+    ='i
+    'i 256 / @as_hex_digit
+    'i 256 % @as_hex_digit
+    str_join
+
+def rgb_tostr(rgb -> s):
+    ='rgb
+    "#"
+    'rgb .r @as_hex str_join
+    'rgb .g @as_hex str_join
+    'rgb .b @as_hex str_join
+
+module M:
+    def g(->):
+        "ASDASD" str_p

@@ -2,7 +2,6 @@
 /* Maximum number of various kinds of thing in the VM.
 So we can just allocate a single VM object, and then do our
 own memory management within that. */
-#define FUS_SYMS_MAX 1024
 #define FUS_BOXES_MAX (1024 * 1024)
 #define FUS_VALUES_MAX (1024 * 1024)
 #define FUS_FRAMES_MAX 256
@@ -30,6 +29,7 @@ own memory management within that. */
 
 /* BASETYPE UTILS */
 #define FUS_BASETYPE_IS_BOXED(basetype) ( \
+    (basetype) == FUS_BASETYPE_SYM || \
     (basetype) == FUS_BASETYPE_STR || \
     (basetype) == FUS_BASETYPE_ARR || \
     (basetype) == FUS_BASETYPE_OBJ || \
@@ -41,12 +41,11 @@ own memory management within that. */
 #define FUS_VALUE_NULL 1
 #define FUS_VALUE_T    2
 #define FUS_VALUE_F    3
-#define FUS_VALUE_SYM  4
-#define FUS_VALUE_BOX  (FUS_VALUE_SYM + FUS_SYMS_MAX)
+#define FUS_VALUE_BOX  4
 #define FUS_VALUE_INT  (FUS_VALUE_BOX + FUS_BOXES_MAX)
 
 /* INT LIMITS */
-/* NOTE: We are avoiding the standing library, so instead of just including
+/* NOTE: We are avoiding the standard library, so instead of just including
 <limits.h> and using UINT_MAX, we roll our own (FUS_INT_UINT_MAX). */
 #define FUS_INT_UINT_MAX (unsigned int)(-1)
 #define FUS_INT_REAL_MAX (FUS_INT_UINT_MAX - FUS_VALUE_INT)
@@ -55,12 +54,10 @@ own memory management within that. */
 #define FUS_INT_MAX (FUS_INT_REAL_MAX - FUS_INT_ZERO)
 
 /* VALUE UTILS */
-#define FUS_VALUE_TO_SYM_I(value) ((value) - FUS_VALUE_SYM)
 #define FUS_VALUE_TO_BOX_I(value) ((value) - FUS_VALUE_BOX)
 #define FUS_VALUE_TO_UINT(value) ((value) - FUS_VALUE_INT)
 #define FUS_UINT_TO_INT(u) ((signed int)(u) - FUS_INT_ZERO)
 #define FUS_VALUE_TO_INT(value) FUS_UINT_TO_INT(FUS_VALUE_TO_UINT(value))
-#define FUS_VALUE_FROM_SYM_I(sym_i) ((sym_i) + FUS_VALUE_SYM)
 #define FUS_VALUE_FROM_BOX_I(box_i) ((box_i) + FUS_VALUE_BOX)
 #define FUS_VALUE_FROM_UINT(u) ((u) + FUS_VALUE_INT)
 #define FUS_UINT_FROM_INT(i) ((unsigned int)(i) + FUS_INT_ZERO)
@@ -101,6 +98,9 @@ typedef struct fus_box {
     fus_basetype_t basetype;
     fus_refcount_t refcount;
     union {
+        struct fus_sym {
+            fus_index_t str_i; /* index of boxed str */
+        } sym;
         struct fus_arr {
             fus_index_t data_i; /* index in vm->values */
             fus_len_t data_len; /* number of vm->values */
@@ -112,6 +112,8 @@ typedef struct fus_box {
             fus_index_t vals_i; /* index of boxed arr */
         } obj;
         struct fus_fun {
+            /* This struct is way too big for this union...
+            Maybe we should store this stuff in data?.. */
             fus_len_t args_in;
             fus_len_t args_out;
             fus_index_t sig;

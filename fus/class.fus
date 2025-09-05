@@ -1,0 +1,23 @@
+
+macro arr_for(BODY | a i):
+    ='a 0 ='i do(''i 1 + ='i):
+        'i 'a len < while
+        'a 'i .$ BODY next
+
+def class_new(fields name -> class):
+    ='name ='fields
+    'fields %arr_for: ='field
+        'field .name ='name
+        'field .type ='type
+
+
+def test(->):
+    def field(name type -> field):
+        keys(name type) obj
+        swap =.type
+        swap =.name
+
+    arr
+        `x `int @field,
+        `y `int @field,
+    "Test" @class_new

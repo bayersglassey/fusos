@@ -34,10 +34,82 @@ Unallocating data (vm->values)
     ...so the clone is the source of truth for the box.
 
 
+    Issue with box storing unallocated data "before its allocated data":
+    What if box's allocated data is moved?
+    Basically, we're assuming that order of boxes is same as order of
+    allocated runs of data.
+    ...which we can choose to guarantee, since we're using copy-on-write
+    semantics...
+    That is to say, if box needs to point at new data, that must mean
+    box is "being written to", so we're justified in copying it.
+    But then what's the point of having vm->boxes separately from vm->values?
+    Answer: box's data can be relocated without moving the box itself.
+    But does that really matter? We've already had to come up with a scheme
+    allowing box to be moved. (The clone scheme.)
+    Alternative answer: easier to iterate over boxes?
+    Alternative answer 2: easier to do vm->boxes as opposed to
+        (vm_box_t*)(&vm->values[box_i]).
+    ...but that's what macros are for...
+    Heck, we already do that via a single function: vm_box_get.
+    ----> OH RIGHT, BUT: boxes need to be *cloned*, not moved.
+    Whereas their data can be moved outright.
+    Cloning doesn't actually free up space (immediately) whereas moving does.
+    So having data separate from boxes allows us to compact the data
+    (remove holes introduced by GC) in the middle of a GC sweep.
+    On the other hand, it adds a level of "pointer" indirection between
+    a box and its data...
+
+    BUT WAIT - we've been assuming that the order of boxes in vm->boxes
+    will match the ADG / partial order of all references.
+    But that assumption is broken by copy-on-write semantics.
+    So what's the bad thing which could happen, exactly?
+    That during a GC sweep, we remove a box to which there are live
+    references.
+
+    We remove boxes precisely when:
+        * We encountered them on the previous GC sweep
+    Note that any box which existed during that previous GC sweep has
+    been seen by the time we encounter the box on the following sweep.
+    So we want to be able to make the argument that all boxes' references
+    have been updated to the box's clone.
+    *** BUT WHAT ABOUT FRAMES? STACK/VARS/ETC ***
+    ...ok, so it sounds like clones and originals need to have separate
+    refcounts.
+    But then what's the point of all this?.. we wanted to be able to
+    guarantee in-place updates in certain situations!
+    ...ok, but which situations? Even if we've got clones and whatnot
+    keeping old blocks of data alive, the following sitation can
+    (probably?) still be guaranteed to involve at most 1 copy:
+        'my_obj 1 =.x 2 =.y 3 =.z
+    ...that is, "=.x" may involve a copy, but thenceforth everything
+    is modifying an obj in-place.
+    ...NO! Because GC sweep can copy the array at any time.
+
+    So if we ever want to improve that kind of thing, we could add more
+    internal structure to our basic types, e.g. arrs which are just
+    concatenations of other arrs.
+    So if an arr is ever going to grow beyond MAX_ARR_LEN, we just tack
+    another arr onto the end, kind of thing.
+    I guess that will automatically handle objs too, if we're still
+    building those on top of arrs...
+
+    Ok so then is there any benefit to having boxes separate from
+    data values?.. Besides being easier to do in C.
+    ........ummmmmm...... nnnnoooo?.. shit.
+
+
 Syms as boxed values?..
 
     Then they would be refcounted; otherwise they'll keep their strings
     alive forever.
     If syms are boxed, we can do str_tosym in an obvious way.
     We're basically just marking particular strings as needing to be unique.
+
+    ...ok, but then you can't tell whether a value is a sym without
+    looking up its box (to get at box->basetype).
+
+    ...also, you still need some kind of data structure on vm allowing
+    you to iterate over all syms. Linked list?..
+    One day will we add ability to write a hash table in fus and use it
+    for this (by using the globals/builtins idea)?..
 
